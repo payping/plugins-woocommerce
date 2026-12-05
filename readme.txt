@@ -4,7 +4,7 @@ Tags: woocommerce, payment, payping, درگاه پرداخت, gateway
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4.0
-Stable tag: 4.8.0
+Stable tag: 4.8.1
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -108,6 +108,10 @@ This plugin follows strict privacy guidelines. When using the api.payping.ir ser
 
 == Changelog ==
 
+= 4.8.1 =
+امن‌سازی لینک بازگشت از درگاه؛ صفحه بازگشت پرداخت از این پس فقط با کلید یکتای همان سفارش باز می‌شود
+جلوگیری از دسترسی افراد ناشناس به اطلاعات و داده‌های سفارش از طریق لینک بازگشت درگاه
+
 = 4.8.0 =
 افزودن سرویس استرداد وجه (بازگشت وجه) با فعال‌سازی یک‌کلیکی در تنظیمات درگاه
 امکان استرداد کامل یا بخشی از داخل ووکامرس، با واریز مستقیم به کارت پرداخت‌کننده
@@ -198,6 +202,9 @@ This plugin follows strict privacy guidelines. When using the api.payping.ir ser
 استفاده از لوگوی کوچک‌تر برای نمایش درست لوگو در صفحه تسویه حساب.
 
 == Upgrade Notice ==
+= 4.8.1 =
+به‌روزرسانی امنیتی مهم؛ توصیه می‌شود همه فروشگاه‌ها در اولین فرصت به این نسخه به‌روزرسانی کنند
+
 = 4.8.0 =
 افزودن سرویس استرداد وجه (بازگشت وجه) به کارت پرداخت‌کننده، فعال‌سازی از تنظیمات درگاه
 

@@ -224,7 +224,13 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
             // PayPing requires the amount as a JSON number.
             $Amount = $this->get_order_amount_in_toman( $order );
         
-            $CallbackUrl = add_query_arg( 'wc_order', $order_id, WC()->api_request_url( 'WC_payping' ) );
+            $CallbackUrl = add_query_arg(
+                array(
+                    'wc_order' => $order_id,
+                    'key'      => $order->get_order_key(),
+                ),
+                WC()->api_request_url( 'WC_payping' )
+            );
             
             $Description = sprintf(
                 'خرید به شماره سفارش: %s | توسط: %s %s | خرید از %s',
@@ -369,7 +375,8 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
                 }
             }
 
-            if ( isset( $_REQUEST['wc_order'] ) ) {
+            $from_request = isset( $_REQUEST['wc_order'] );
+            if ( $from_request ) {
                 $order_id = absint( $_REQUEST['wc_order'] );
             } elseif ( ! empty( $woocommerce->session->order_id_payping ) ) {
                 $order_id = absint( $woocommerce->session->order_id_payping );
@@ -383,6 +390,19 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
             if ( ! $order || ! is_a( $order, 'WC_Order' ) ) {
                 wp_redirect( wc_get_checkout_url() );
                 exit;
+            }
+
+            // Order ids are sequential and guessable, so a callback that
+            // names the order directly must also carry its key before any
+            // order-specific redirect, notice or meta write happens. The
+            // session path needs no key: it is bound to the shopper who
+            // started the payment.
+            if ( $from_request ) {
+                $callback_key = isset( $_REQUEST['key'] ) ? wc_clean( wp_unslash( $_REQUEST['key'] ) ) : '';
+                if ( '' === $callback_key || ! hash_equals( $order->get_order_key(), $callback_key ) ) {
+                    wp_redirect( wc_get_checkout_url() );
+                    exit;
+                }
             }
 
             // Nothing left to do for a paid order.
@@ -402,17 +422,18 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
             $refid         = isset( $responseData['paymentRefId'] ) ? sanitize_text_field( $responseData['paymentRefId'] ) : null;
             $Transaction_ID = apply_filters( 'WC_payping_return_refid', $refid );
 
-            // Keep the gateway reference id on the order even when the
-            // verify call fails; it is what the admin re-check uses.
-            if ( $Transaction_ID ) {
-                $order->update_meta_data( '_payping_refid', $Transaction_ID );
-                $order->save();
-            }
-
             if ( '' === $clientRefId || $clientRefId !== $expectedRefId ) {
                 $error_message = sprintf( 'شناسه سفارش برگشتی (%s) با شناسه سفارش اصلی (%s) مطابقت ندارد', $clientRefId ?: 'ندارد', $expectedRefId );
                 $this->handle_verification_error( $order, $Transaction_ID, $error_message );
                 return;
+            }
+
+            // Keep the gateway reference id on the order even when the
+            // verify call fails; it is what the admin re-check uses. Only
+            // store it once the callback is bound to this order.
+            if ( $Transaction_ID ) {
+                $order->update_meta_data( '_payping_refid', $Transaction_ID );
+                $order->save();
             }
 
             $status = isset( $_REQUEST['status'] ) ? absint( $_REQUEST['status'] ) : null;
