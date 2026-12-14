@@ -4,7 +4,7 @@ Tags: woocommerce, payment, payping, درگاه پرداخت, gateway
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4.0
-Stable tag: 4.8.1
+Stable tag: 4.8.2
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -107,6 +107,10 @@ This plugin follows strict privacy guidelines. When using the api.payping.ir ser
 
 
 == Changelog ==
+
+= 4.8.2 =
+در هر درخواست ارسال به درگاه، یک کد پرداخت جدید ساخته می‌شود و دیگر از کد پرداخت قبلی سفارش استفاده نمی‌شود
+در بازگشت از درگاه، تطبیق سفارش بر اساس کد پرداخت یکتا انجام می‌شود و نبود یا مغایرت clientRefId در پاسخ درگاه باعث رد پرداخت نمی‌شود؛ این مورد به‌همراه کامل داده‌های کال‌بک در لاگ سفارش ثبت می‌شود
 
 = 4.8.1 =
 امن‌سازی لینک بازگشت از درگاه؛ صفحه بازگشت پرداخت از این پس فقط با کلید یکتای همان سفارش باز می‌شود

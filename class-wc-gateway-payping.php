@@ -209,18 +209,9 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
                 $woocommerce->session->order_id_payping = $order_id;
             }
 
-            // Reuse the stored payment code, unless the order total has changed
-            // since the payment was created.
-            $paypingpayCode = $order->get_meta( '_payping_payCode' );
-            if ( '' !== $paypingpayCode ) {
-                $stored_amount = $this->get_stored_amount( $order );
-                if ( null === $stored_amount || $stored_amount === $this->get_order_amount_in_toman( $order ) ) {
-                    return sprintf( '%s/pay/start/%s', $this->baseurl, $paypingpayCode );
-                }
-
-                $this->invalidate_payment_code( $order, __( 'مبلغ سفارش تغییر کرده است', 'woo-payping-gateway' ) );
-            }
-
+            // Always create a fresh payment: a new payment code is generated
+            // on every request, so an abandoned/expired payment never blocks
+            // a new attempt. The stored code is overwritten below.
             // PayPing requires the amount as a JSON number.
             $Amount = $this->get_order_amount_in_toman( $order );
         
@@ -422,10 +413,18 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
             $refid         = isset( $responseData['paymentRefId'] ) ? sanitize_text_field( $responseData['paymentRefId'] ) : null;
             $Transaction_ID = apply_filters( 'WC_payping_return_refid', $refid );
 
+            // The callback is bound to this order by its unique payment code
+            // (below). A missing or mismatched clientRefId is logged, not
+            // fatal: PayPing omits it for some payments, and rejecting the
+            // callback here would hide the real verify result.
             if ( '' === $clientRefId || $clientRefId !== $expectedRefId ) {
-                $error_message = sprintf( 'شناسه سفارش برگشتی (%s) با شناسه سفارش اصلی (%s) مطابقت ندارد', $clientRefId ?: 'ندارد', $expectedRefId );
-                $this->handle_verification_error( $order, $Transaction_ID, $error_message );
-                return;
+                $returned_code = isset( $responseData['paymentCode'] ) ? sanitize_text_field( $responseData['paymentCode'] ) : '';
+                Payping_Order_Panel::log_event(
+                    $order,
+                    'error',
+                    sprintf( 'شناسه سفارش برگشتی (%s) با شناسه سفارش اصلی (%s) مطابقت ندارد؛ تطبیق با کد پرداخت انجام می‌شود', $clientRefId ?: 'ندارد', $expectedRefId ),
+                    array( 'returned_payment_code' => $returned_code, 'refid' => (string) $Transaction_ID, 'callback_data' => $responseData )
+                );
             }
 
             // Keep the gateway reference id on the order even when the
